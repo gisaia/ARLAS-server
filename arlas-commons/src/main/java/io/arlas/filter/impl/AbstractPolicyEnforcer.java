@@ -157,6 +157,17 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
         }
     }
 
+    private void sanitizeInternalHeaders(ContainerRequestContext ctx) {
+        ctx.getHeaders().remove(PARTITION_FILTER);
+        ctx.getHeaders().remove(COLUMN_FILTER);
+        if (!StringUtil.isNullOrEmpty(authConf.headerUser)) {
+            ctx.getHeaders().remove(authConf.headerUser);
+        }
+        if (!StringUtil.isNullOrEmpty(authConf.headerGroup)) {
+            ctx.getHeaders().remove(authConf.headerGroup);
+        }
+    }
+
     private void logUAM(Consumer<String> level, String type, String log) {
         MDC.put(EVENT_CATEGORY, IAM);
         MDC.put(EVENT_TYPE, type);
@@ -204,6 +215,7 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
         MDC.put(CLIENT_IP, ip);
 
         try {
+            sanitizeInternalHeaders(ctx);
             Span span = Span.current();
             boolean isPublic = path.concat(":").concat(method).matches(authConf.getPublicRegex());
             boolean isApiKey = false;
@@ -222,7 +234,7 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
                             logUAM(LOGGER::debug, ALLOWED, "public (no token): " + log);
                         }
                         // use a dummy CF in order to bypass the CFUtil and give access to public collections
-                        ctx.getHeaders().add(COLUMN_FILTER, DUMMY_COLUMN_FILTER);
+                        ctx.getHeaders().putSingle(COLUMN_FILTER, DUMMY_COLUMN_FILTER);
                     }
                     return;
                 }
@@ -243,10 +255,6 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
                 Object token = getObjectToken(accessToken, orgFilter);
                 Set<String> permissions = getPermissionsClaim(token);
                 Optional<String> org = Optional.ofNullable(new ArlasClaims(permissions.stream().toList()).getVariables().get(VAR_ORG));
-                if(ctx.getHeaders().get(PARTITION_FILTER) != null){
-                    ctx.getHeaders().remove(PARTITION_FILTER); // remove it in case it's been set manually
-                }
-                ctx.getHeaders().remove(authConf.headerUser); // remove it in case it's been set manually
                 String userId = getSubject(token);
                 if (!StringUtil.isNullOrEmpty(userId)) {
                     ctx.getHeaders().putSingle(authConf.headerUser, userId);
@@ -259,7 +267,6 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
                     }
                 }
 
-                ctx.getHeaders().remove(authConf.headerGroup); // remove it in case it's been set manually
                 Map<String, Object> roles = getRolesClaim(token, org);
                 log = StringUtil.concat(log, String.format(" (orgs=%s)", roles.keySet()));
                 Set<String> groups = Collections.emptySet();
@@ -289,7 +296,7 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
                 }
                 if (isPublic) {
                     putDecision(getDecisionCacheKey(ctx, method, fullPath, accessToken), Boolean.TRUE);
-                    ctx.getHeaders().add(COLUMN_FILTER, DUMMY_COLUMN_FILTER);
+                    ctx.getHeaders().putSingle(COLUMN_FILTER, DUMMY_COLUMN_FILTER);
                     logUAM(LOGGER::debug, ALLOWED, "public (with token): " + log);
                     return;
                 }
@@ -299,7 +306,8 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
                     logUAM(LOGGER::warn, DENIED,"unauthorized (invalid token): " + log);
                     ctx.abortWith(Response.status(UNAUTHORIZED).build());
                 } else {
-                    ctx.getHeaders().add(COLUMN_FILTER, DUMMY_COLUMN_FILTER);
+                    sanitizeInternalHeaders(ctx);
+                    ctx.getHeaders().putSingle(COLUMN_FILTER, DUMMY_COLUMN_FILTER);
                     logUAM(LOGGER::debug, ALLOWED,"public (invalid token): " + log);
                 }
                 return;
