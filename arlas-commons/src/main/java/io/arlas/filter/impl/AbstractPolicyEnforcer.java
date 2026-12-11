@@ -160,6 +160,7 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
     private void sanitizeInternalHeaders(ContainerRequestContext ctx) {
         ctx.getHeaders().remove(PARTITION_FILTER);
         ctx.getHeaders().remove(COLUMN_FILTER);
+        ctx.getHeaders().remove(ARLAS_ORGANISATION);
         if (!StringUtil.isNullOrEmpty(authConf.headerUser)) {
             ctx.getHeaders().remove(authConf.headerUser);
         }

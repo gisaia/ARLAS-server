@@ -21,7 +21,9 @@ package io.arlas.server.tests.filter;
 
 import io.arlas.commons.cache.NoCacheManager;
 import io.arlas.commons.config.ArlasAuthConfiguration;
+import io.arlas.filter.core.ArlasClaims;
 import io.arlas.filter.impl.AbstractPolicyEnforcer;
+import io.opentelemetry.api.trace.Span;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.HttpHeaders;
@@ -35,6 +37,8 @@ import java.lang.reflect.Proxy;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static io.arlas.commons.rest.utils.ServerConstants.ARLAS_ORGANISATION;
+import static io.arlas.commons.rest.utils.ServerConstants.ARLAS_ORG_FILTER;
 import static io.arlas.commons.rest.utils.ServerConstants.COLUMN_FILTER;
 import static io.arlas.commons.rest.utils.ServerConstants.PARTITION_FILTER;
 import static io.arlas.filter.impl.AbstractPolicyEnforcer.DUMMY_COLUMN_FILTER;
@@ -47,6 +51,7 @@ public class AbstractPolicyEnforcerTest {
         private final String subject;
         private final Set<String> permissions;
         private final Map<String, Object> roles;
+        private String lastOrgFilter;
 
         StubPolicyEnforcer(boolean throwOnToken, String subject, Set<String> permissions, Map<String, Object> roles) {
             this.injectPermissions = false;
@@ -58,6 +63,7 @@ public class AbstractPolicyEnforcerTest {
 
         @Override
         protected Object getObjectToken(String accessToken, String orgFilter) {
+            this.lastOrgFilter = orgFilter;
             if (throwOnToken) {
                 throw new RuntimeException("invalid token");
             }
@@ -279,5 +285,104 @@ public class AbstractPolicyEnforcerTest {
 
         assertNull(aborted.get());
         assertEquals(List.of(DUMMY_COLUMN_FILTER), headers.get(COLUMN_FILTER));
+    }
+
+    @Test
+    public void authenticatedRouteReplacesSpoofedOrganisationHeaderWithTokenClaim() throws Exception {
+        ArlasAuthConfiguration conf = buildAuthConf("arlas-user", "arlas-groups");
+        Set<String> perms = Set.of(
+                "r:collections.*:PUT",
+                "h:arlas-organization:orgA"
+        );
+        StubPolicyEnforcer stub = new StubPolicyEnforcer(false, "user-orgA", perms, Map.of("orgA", List.of("role/arlas/user")));
+        AbstractPolicyEnforcer enforcer = createEnforcer(conf, stub);
+
+        MultivaluedMap<String, String> headers = new StringKeyIgnoreCaseMultivaluedMap<>();
+        headers.add(HttpHeaders.AUTHORIZATION, "Bearer valid.jwt.token");
+        headers.add(ARLAS_ORGANISATION, "victim_org");
+        headers.add(ARLAS_ORG_FILTER, "orgA");
+
+        AtomicReference<Response> aborted = new AtomicReference<>();
+        enforcer.filter(createContext(headers, aborted), "PUT", "collections/target", "/arlas/collections/target");
+
+        assertNull(aborted.get());
+        assertEquals("orgA", headers.getFirst(ARLAS_ORGANISATION));
+        assertEquals(List.of("orgA"), headers.get(ARLAS_ORGANISATION));
+        assertEquals("orgA", stub.lastOrgFilter);
+        assertEquals(List.of("orgA"), headers.get(ARLAS_ORG_FILTER));
+    }
+
+    @Test
+    public void authenticatedRouteStripsMixedCaseAndMultiValueSpoofedOrganisationHeaders() throws Exception {
+        ArlasAuthConfiguration conf = buildAuthConf("arlas-user", "arlas-groups");
+        Set<String> perms = Set.of(
+                "r:collections.*:DELETE"
+        );
+        AbstractPolicyEnforcer enforcer = createEnforcer(conf,
+                new StubPolicyEnforcer(false, "user-no-org", perms, Map.of()));
+
+        MultivaluedMap<String, String> headers = new StringKeyIgnoreCaseMultivaluedMap<>();
+        headers.add(HttpHeaders.AUTHORIZATION, "Bearer valid.jwt.token");
+        headers.add("Arlas-Organization", "victim_org_1");
+        headers.add("ARLAS-ORGANIZATION", "victim_org_2");
+
+        AtomicReference<Response> aborted = new AtomicReference<>();
+        enforcer.filter(createContext(headers, aborted), "DELETE", "collections/target", "/arlas/collections/target");
+
+        assertNull(aborted.get());
+        assertNull(headers.get(ARLAS_ORGANISATION));
+    }
+
+    @Test
+    public void publicRoutesStripSpoofedOrganisationHeader() throws Exception {
+        ArlasAuthConfiguration conf = buildAuthConf("arlas-user", "arlas-groups");
+
+        // Public route without token
+        AbstractPolicyEnforcer noTokenEnforcer = createEnforcer(conf,
+                new StubPolicyEnforcer(false, null, Set.of(), Map.of()));
+        MultivaluedMap<String, String> noTokenHeaders = new StringKeyIgnoreCaseMultivaluedMap<>();
+        noTokenHeaders.add(ARLAS_ORGANISATION, "victim_org");
+        AtomicReference<Response> aborted1 = new AtomicReference<>();
+        noTokenEnforcer.filter(createContext(noTokenHeaders, aborted1), "GET", "collections/private", "/arlas/collections/private");
+        assertNull(aborted1.get());
+        assertNull(noTokenHeaders.get(ARLAS_ORGANISATION));
+
+        // Public route with invalid token
+        AbstractPolicyEnforcer invalidTokenEnforcer = createEnforcer(conf,
+                new StubPolicyEnforcer(true, null, Set.of(), Map.of()));
+        MultivaluedMap<String, String> invalidTokenHeaders = new StringKeyIgnoreCaseMultivaluedMap<>();
+        invalidTokenHeaders.add(HttpHeaders.AUTHORIZATION, "Bearer invalid.jwt.token");
+        invalidTokenHeaders.add("Arlas-Organization", "victim_org");
+        AtomicReference<Response> aborted2 = new AtomicReference<>();
+        invalidTokenEnforcer.filter(createContext(invalidTokenHeaders, aborted2), "GET", "collections/private", "/arlas/collections/private");
+        assertNull(aborted2.get());
+        assertNull(invalidTokenHeaders.get(ARLAS_ORGANISATION));
+
+        // Public route with valid token but no matching rule (public fallback)
+        AbstractPolicyEnforcer fallbackEnforcer = createEnforcer(conf,
+                new StubPolicyEnforcer(false, "user-1", Set.of("r:other.*:GET"), Map.of()));
+        MultivaluedMap<String, String> fallbackHeaders = new StringKeyIgnoreCaseMultivaluedMap<>();
+        fallbackHeaders.add(HttpHeaders.AUTHORIZATION, "Bearer valid.jwt.token");
+        fallbackHeaders.add(ARLAS_ORGANISATION, "victim_org");
+        AtomicReference<Response> aborted3 = new AtomicReference<>();
+        fallbackEnforcer.filter(createContext(fallbackHeaders, aborted3), "GET", "collections/private", "/arlas/collections/private");
+        assertNull(aborted3.get());
+        assertNull(fallbackHeaders.get(ARLAS_ORGANISATION));
+    }
+
+    @Test
+    public void arlasClaimsInjectHeadersMergesMultiClaims() {
+        ArlasClaims claims = new ArlasClaims(List.of(
+                "h:arlas-organization:orgA",
+                "h:arlas-organization:orgB",
+                "h:column-filter:col1:*"
+        ));
+        MultivaluedMap<String, String> headers = new StringKeyIgnoreCaseMultivaluedMap<>();
+
+        claims.injectHeaders(headers, Span.getInvalid());
+
+        assertEquals(List.of("orgA,orgB"), headers.get(ARLAS_ORGANISATION));
+        assertEquals("orgA,orgB", headers.getFirst(ARLAS_ORGANISATION));
+        assertEquals(List.of("col1:*"), headers.get(COLUMN_FILTER));
     }
 }
