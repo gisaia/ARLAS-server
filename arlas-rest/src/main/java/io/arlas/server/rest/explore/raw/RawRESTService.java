@@ -19,15 +19,21 @@
 
 package io.arlas.server.rest.explore.raw;
 
+import co.elastic.clients.json.JsonData;
 import com.codahale.metrics.annotation.Timed;
 import io.arlas.commons.exceptions.ArlasException;
 import io.arlas.commons.exceptions.NotFoundException;
 import io.arlas.commons.rest.response.Error;
+import io.arlas.commons.utils.StringUtil;
 import io.arlas.server.core.app.Documentation;
 import io.arlas.server.core.model.CollectionReference;
+import io.arlas.server.core.model.enumerations.OperatorEnum;
+import io.arlas.server.core.model.request.MixedRequest;
+import io.arlas.server.core.model.request.Search;
 import io.arlas.server.core.model.response.ArlasHit;
 import io.arlas.server.core.services.ExploreService;
 import io.arlas.server.core.utils.ColumnFilterUtil;
+import io.arlas.server.core.utils.ParamsParser;
 import io.arlas.server.rest.explore.ExploreRESTServices;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -38,12 +44,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Response;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
-import static io.arlas.commons.rest.utils.ServerConstants.ARLAS_ORGANISATION;
-import static io.arlas.commons.rest.utils.ServerConstants.COLUMN_FILTER;
+import static io.arlas.commons.rest.utils.ServerConstants.*;
 
 public class RawRESTService extends ExploreRESTServices {
 
@@ -102,6 +105,9 @@ public class RawRESTService extends ExploreRESTServices {
             // --------------------------------------------------------
 
             @Parameter(hidden = true)
+            @HeaderParam(value = PARTITION_FILTER) String partitionFilter,
+
+            @Parameter(hidden = true)
             @HeaderParam(value = COLUMN_FILTER) String columnFilter,
 
             @Parameter(hidden = true)
@@ -120,19 +126,22 @@ public class RawRESTService extends ExploreRESTServices {
         }
 
         ColumnFilterUtil.assertCollectionsAllowed(Optional.ofNullable(columnFilter), Collections.singletonList(collectionReference));
-
-        String[] includes = ColumnFilterUtil.cleanColumnFilter(Optional.ofNullable(columnFilter))
-                .map(cf -> cf + "," + String.join(",", ColumnFilterUtil.getCollectionMandatoryPaths(collectionReference)))
-                .map(i -> i.split(","))
-                .orElse(new String[]{});
-
-        Map<String, Object> source = exploreService.getRawDoc(collectionReference, identifier, includes);
-
+        Search searchHeader = new Search();
+        Search search = new Search();
+        List<String> filters = new ArrayList<>();
+        String idFilter = StringUtil.concat(collectionReference.params.idPath, ":", OperatorEnum.eq.name(), ":", identifier);
+        filters.add(idFilter);
+        search.filter = ParamsParser.getFilter(collectionReference, filters, null, null, true);
+        searchHeader.partitionFilter = ParamsParser.getPartitionFilter(collectionReference, partitionFilter);
+        MixedRequest request = new MixedRequest();
+        request.basicRequest = search;
+        request.headerRequest = searchHeader;
+        request.columnFilter = ColumnFilterUtil.getCollectionRelatedColumnFilter(Optional.ofNullable(columnFilter), collectionReference);
+        List<Map<String, JsonData>> source = exploreService.searchAsRaw(request, collectionReference);
         if (source == null || source.isEmpty()) {
             throw new NotFoundException("Document " + identifier + " not found.");
         }
-
-        ArlasHit hit = new ArlasHit(collectionReference, source, Boolean.TRUE.equals(flat), false);
+        ArlasHit hit = new ArlasHit(collectionReference, source.get(0), Boolean.TRUE.equals(flat), false);
         return cache(Response.ok(hit), maxagecache);
     }
 }
