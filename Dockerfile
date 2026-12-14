@@ -17,7 +17,7 @@ RUN mvn install \
 ###################
 # PACKAGING STAGE #
 ###################
-FROM gisaia/arlas-openjdk-17-dhi:20261118161833
+FROM gisaia/arlas-openjdk-17-dhi:20261214111712
 
 # application placed into /opt/app
 WORKDIR /opt/app
