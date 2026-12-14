@@ -33,6 +33,7 @@ import io.arlas.server.core.exceptions.CollectionUnavailableException;
 import io.arlas.server.core.model.*;
 import io.arlas.server.core.services.CollectionReferenceService;
 import io.arlas.server.core.utils.CheckParams;
+import io.arlas.server.core.utils.CollectionUtil;
 import io.arlas.server.core.utils.ColumnFilterUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -59,6 +60,7 @@ import java.util.*;
 
 import static io.arlas.commons.rest.utils.ServerConstants.ARLAS_ORGANISATION;
 import static io.arlas.commons.rest.utils.ServerConstants.COLUMN_FILTER;
+import static io.arlas.filter.impl.AbstractPolicyEnforcer.DUMMY_COLUMN_FILTER;
 
 public class CollectionService extends CollectionRESTServices {
 
@@ -169,20 +171,21 @@ public class CollectionService extends CollectionRESTServices {
         List<CollectionReference> collections = getCollectionsFromInputStream(inputStream);
         List<CollectionReference> savedCollections = new ArrayList<>();
         removeMetacollection(collections);
+        ColumnFilterUtil.cleanColumnFilter(Optional.ofNullable(columnFilter));
         Set<String> allowedCollections = ColumnFilterUtil.getAllowedCollections(Optional.ofNullable(columnFilter));
+        boolean isDummyFilter = DUMMY_COLUMN_FILTER.equals(columnFilter);
         for (CollectionReference collection : collections) {
-            for (String c : allowedCollections) {
-                // In case of collection/* POST is public, we import only public collection, because of dummy column filter ctx.getHeaders().add(COLUMN_FILTER, "dummy:*");
-                if ((c.endsWith("*") && collection.collectionName.startsWith(c.substring(0, c.indexOf("*"))))
-                        || collection.collectionName.equals(c) || collection.params.collectionOrganisations.isPublic) {
-                    try {
-                        savedCollections.add(save(collection.collectionName, collection.params, true, organisations));
-                    } catch (Exception e) {
-                        throw new ArlasException(e.getMessage());
-                    }
-                } else {
-                    throw new CollectionUnavailableException("Collection '" + collection.collectionName + "' not authorized by column filter");
-                }
+            boolean isAllowed = isDummyFilter
+                    || allowedCollections.stream().anyMatch(c -> CollectionUtil.matches(c, collection.collectionName));
+            if (!isAllowed) {
+                throw new CollectionUnavailableException("Collection '" + collection.collectionName + "' not authorized by column filter");
+            }
+        }
+        for (CollectionReference collection : collections) {
+            try {
+                savedCollections.add(save(collection.collectionName, collection.params, true, organisations));
+            } catch (Exception e) {
+                throw new ArlasException(e.getMessage());
             }
         }
         return ResponseFormatter.getResultResponse(savedCollections);
