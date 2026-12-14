@@ -198,11 +198,11 @@ arlas_auth:
   claim_roles: ${ARLAS_CLAIM_ROLES:-http://arlas.io/roles}
   claim_permissions: ${ARLAS_CLAIM_PERMISSIONS:-http://arlas.io/permissions}
   keycloak:
-    realm: ${ARLAS_AUTH_KEYCLOAK_REALM:-arlas}
-    auth-server-url: ${ARLAS_AUTH_KEYCLOAK_URL:-http://keycloak:8080/auth}
-    resource: ${ARLAS_AUTH_KEYCLOAK_RESOURCE:-arlas}
+    realm: ${ARLAS_AUTH_KEYCLOAK_REALM}
+    auth-server-url: ${ARLAS_AUTH_KEYCLOAK_URL}
+    resource: ${ARLAS_AUTH_KEYCLOAK_RESOURCE}
     credentials:
-      secret: ${ARLAS_AUTH_KEYCLOAK_SECRET:-2ec98d5c-7a6d-4f7f-9214-99d0a4ba3907}
+      secret: ${ARLAS_AUTH_KEYCLOAK_SECRET}
   init:
     resourcesPath: ${ARLAS_AUTH_INIT_RESOURCES_PATH:-}
     rolesPath: ${ARLAS_AUTH_INIT_ROLES_PATH:-}
