@@ -23,6 +23,7 @@ import co.elastic.clients.elasticsearch._types.GeoBounds;
 import co.elastic.clients.elasticsearch._types.query_dsl.BoolQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.GeoBoundingBoxQuery;
 import co.elastic.clients.elasticsearch._types.query_dsl.MatchQuery;
+import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 import co.elastic.clients.elasticsearch.core.SearchRequest;
 import co.elastic.clients.elasticsearch.core.search.HitsMetadata;
 import co.elastic.clients.elasticsearch.core.search.SourceConfig;
@@ -52,7 +53,6 @@ import static io.arlas.server.core.utils.CheckParams.isBboxLatLonInCorrectRanges
 
 public class ElasticWFSToolService implements WFSToolService {
     ElasticExploreService exploreServices;
-    BoolQuery.Builder wfsQuery = new BoolQuery.Builder();
 
 
     public ElasticWFSToolService(ElasticExploreService exploreServices) {
@@ -66,7 +66,7 @@ public class ElasticWFSToolService implements WFSToolService {
 
     @Override
     public Map<String, Object> getFeature(String id, String bbox, String constraint, String resourceid, String storedquery_id, String partitionFilter, CollectionReference collectionReference, String[] excludes, Optional<String> columnFilter) throws ArlasException, IOException {
-        buildWFSQuery(WFSRequestType.GetFeature, id, bbox, constraint, resourceid, storedquery_id, partitionFilter, collectionReference, columnFilter);
+        Query wfsQuery = buildWFSQuery(WFSRequestType.GetFeature, id, bbox, constraint, resourceid, storedquery_id, partitionFilter, collectionReference, columnFilter);
         String[] includes = columnFilterToIncludes(collectionReference, columnFilter);
         SourceFilter.Builder sourceFilterBuilder = new SourceFilter.Builder().excludes(Arrays.asList(excludes));
         if(includes != null){
@@ -77,7 +77,7 @@ public class ElasticWFSToolService implements WFSToolService {
         SearchRequest request = SearchRequest.of(r -> r
                 .index(collectionReference.params.indexName)
                 .source(sourceConfig)
-                .query(wfsQuery.build()._toQuery()));
+                .query(wfsQuery));
 
 
         HitsMetadata<Map> hitsGetFeature = exploreServices.getClient()
@@ -94,7 +94,7 @@ public class ElasticWFSToolService implements WFSToolService {
     public List<Map<String, Object>> getFeatures(String id, String bbox, String constraint, String resourceid, String partitionFilter, CollectionReference collectionReference, String[] excludes, Integer startindex, Integer count,
                                     Optional<String> columnFilter) throws ArlasException, IOException {
 
-        buildWFSQuery(null, id, bbox, constraint, resourceid, null, partitionFilter, collectionReference, columnFilter);
+        Query wfsQuery = buildWFSQuery(null, id, bbox, constraint, resourceid, null, partitionFilter, collectionReference, columnFilter);
         List<Map<String, Object>> featureList = new ArrayList<>();
         String[] includes = columnFilterToIncludes(collectionReference, columnFilter);
         List<String> excludesAsList = Optional
@@ -112,7 +112,7 @@ public class ElasticWFSToolService implements WFSToolService {
                 .source(sourceConfig)
                 .from(startindex)
                 .size(count)
-                .query(wfsQuery.build()._toQuery()));
+                .query(wfsQuery));
 
 
         HitsMetadata<Map> hitsGetFeature = exploreServices.getClient()
@@ -140,7 +140,7 @@ public class ElasticWFSToolService implements WFSToolService {
                                                 CollectionReference collectionReference, String includes, String[] excludes, Integer startindex, Integer count,
                                                 Optional<String> columnFilter) throws ArlasException, IOException {
 
-        buildWFSQuery(WFSRequestType.GetPropertyValue, id, bbox, constraint, resourceid, storedquery_id, partitionFilter, collectionReference, columnFilter);
+        Query wfsQuery = buildWFSQuery(WFSRequestType.GetPropertyValue, id, bbox, constraint, resourceid, storedquery_id, partitionFilter, collectionReference, columnFilter);
         ValueCollectionType valueCollectionType = new ValueCollectionType();
 
         SourceFilter sourceFilter = new SourceFilter.Builder().excludes(Arrays.asList(excludes)).includes(Arrays.asList(includes)).build();
@@ -150,7 +150,7 @@ public class ElasticWFSToolService implements WFSToolService {
                 .source(sourceConfig)
                 .from(startindex)
                 .size(count)
-                .query(wfsQuery.build()._toQuery()));
+                .query(wfsQuery));
 
 
         HitsMetadata<Map> hitsGetPropertyValue = exploreServices.getClient()
@@ -164,29 +164,30 @@ public class ElasticWFSToolService implements WFSToolService {
     }
 
 
-    private void buildWFSQuery(WFSRequestType requestType, String id, String bbox, String constraint, String resourceid, String storedquery_id, String partitionFilter,
-                               CollectionReference collectionReference, Optional<String> columnFilter) throws ArlasException, IOException{
+    private Query buildWFSQuery(WFSRequestType requestType, String id, String bbox, String constraint, String resourceid, String storedquery_id, String partitionFilter,
+                                CollectionReference collectionReference, Optional<String> columnFilter) throws ArlasException, IOException{
 
-        wfsQuery = new BoolQuery.Builder();
+        BoolQuery.Builder wfsQuery = new BoolQuery.Builder();
         ElasticFluidSearch fluidSearch = (ElasticFluidSearch) exploreServices.getFluidSearch(getCollectionReferenceDescription(collectionReference));
         if (constraint != null) {
             wfsQuery.filter(ElasticFilter.filter(constraint, getCollectionReferenceDescription(collectionReference), Service.WFS, columnFilter).build()._toQuery());
         } else if (bbox != null) {
-            buildBboxQuery(bbox, collectionReference);
+            buildBboxQuery(wfsQuery, bbox, collectionReference);
         } else if (resourceid != null) {
-            buildRessourceIdQuery(resourceid, collectionReference);
+            buildRessourceIdQuery(wfsQuery, resourceid, collectionReference);
         } else if (storedquery_id != null) {
-            buildStoredQueryIdQuery(id, storedquery_id, requestType, collectionReference);
+            buildStoredQueryIdQuery(wfsQuery, id, storedquery_id, requestType, collectionReference);
         }
         // Hack because Object builders can only be used once
         if (partitionFilter != null) {
-            addPartitionFilter(collectionReference, fluidSearch, partitionFilter);
+            addPartitionFilter(wfsQuery, collectionReference, fluidSearch, partitionFilter);
         }else{
-            addCollectionFilter(fluidSearch, collectionReference);
+            addCollectionFilter(wfsQuery, fluidSearch, collectionReference);
         }
+        return wfsQuery.build()._toQuery();
     }
 
-    private void buildBboxQuery(String bbox, CollectionReference collectionReference) throws OGCException {
+    private void buildBboxQuery(BoolQuery.Builder wfsQuery, String bbox, CollectionReference collectionReference) throws OGCException {
         double[] tlbr = GeoFormat.toDoubles(bbox,Service.WFS);
         if (!(isBboxLatLonInCorrectRanges(tlbr) && tlbr[3] > tlbr[1]) && tlbr[0] != tlbr[2]) {
             throw new OGCException(OGCExceptionCode.INVALID_PARAMETER_VALUE, ElasticFluidSearch.INVALID_BBOX, "bbox", Service.WFS);
@@ -194,19 +195,19 @@ public class ElasticWFSToolService implements WFSToolService {
         wfsQuery.filter(getBBoxBoolQueryBuilder(bbox, collectionReference.params.centroidPath).build()._toQuery());
     }
 
-    private void buildRessourceIdQuery(String resourceid,  CollectionReference collectionReference) {
+    private void buildRessourceIdQuery(BoolQuery.Builder wfsQuery, String resourceid, CollectionReference collectionReference) {
         if (resourceid.contains(",")) {
             BoolQuery.Builder orBoolQueryBuilder = new BoolQuery.Builder();
             for (String resourceIdValue : resourceid.split(",")) {
                 orBoolQueryBuilder = orBoolQueryBuilder.should(MatchQuery.of(builder -> builder.query(FieldValue.of(resourceIdValue)).field(collectionReference.params.idPath))._toQuery());
             }
-            wfsQuery = wfsQuery.filter(orBoolQueryBuilder.build()._toQuery());
+            wfsQuery.filter(orBoolQueryBuilder.build()._toQuery());
         } else {
             wfsQuery.filter(MatchQuery.of(builder -> builder.query(FieldValue.of(resourceid)).field(collectionReference.params.idPath))._toQuery());
         }
     }
 
-    private void buildStoredQueryIdQuery(String id, String storedquery_id, WFSRequestType requestType, CollectionReference collectionReference) throws OGCException {
+    private void buildStoredQueryIdQuery(BoolQuery.Builder wfsQuery, String id, String storedquery_id, WFSRequestType requestType, CollectionReference collectionReference) throws OGCException {
         if (!storedquery_id.equals(WFSConstant.GET_FEATURE_BY_ID_NAME)) {
             throw new OGCException(OGCExceptionCode.INVALID_PARAMETER_VALUE, "StoredQuery " + storedquery_id + " not found", "storedquery_id", Service.WFS);
         }
@@ -220,7 +221,7 @@ public class ElasticWFSToolService implements WFSToolService {
         }
     }
 
-    private void addPartitionFilter(CollectionReference collectionReference, ElasticFluidSearch fluidSearch, String partitionFilter) throws ArlasException {
+    private void addPartitionFilter(BoolQuery.Builder wfsQuery, CollectionReference collectionReference, ElasticFluidSearch fluidSearch, String partitionFilter) throws ArlasException {
         List<Filter> headerFilter = ParamsParser.getPartitionFilter(collectionReference, partitionFilter);
         Filter collectionFilter = collectionReference.params.filter;
         Boolean applyCollectionFilter = false;
@@ -242,7 +243,7 @@ public class ElasticWFSToolService implements WFSToolService {
         }
     }
 
-    private void addCollectionFilter(ElasticFluidSearch fluidSearch, CollectionReference collectionReference) throws ArlasException {
+    private void addCollectionFilter(BoolQuery.Builder wfsQuery, ElasticFluidSearch fluidSearch, CollectionReference collectionReference) throws ArlasException {
         Filter collectionFilter = collectionReference.params.filter;
         exploreServices.applyFilter(collectionFilter, fluidSearch);
         wfsQuery.filter(fluidSearch.getBoolQueryBuilder().build()._toQuery());
