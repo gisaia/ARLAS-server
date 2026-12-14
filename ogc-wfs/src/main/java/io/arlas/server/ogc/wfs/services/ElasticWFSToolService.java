@@ -207,16 +207,16 @@ public class ElasticWFSToolService implements WFSToolService {
         }
     }
 
-    private void buildStoredQueryIdQuery(BoolQuery.Builder wfsQuery, String id, String storedquery_id, WFSRequestType requestType, CollectionReference collectionReference) throws OGCException {
-        if (!storedquery_id.equals(WFSConstant.GET_FEATURE_BY_ID_NAME)) {
-            throw new OGCException(OGCExceptionCode.INVALID_PARAMETER_VALUE, "StoredQuery " + storedquery_id + " not found", "storedquery_id", Service.WFS);
+    private void buildStoredQueryIdQuery(BoolQuery.Builder wfsQuery, String id, String storedqueryId, WFSRequestType requestType, CollectionReference collectionReference) throws OGCException {
+        if (!storedqueryId.equals(WFSConstant.GET_FEATURE_BY_ID_NAME)) {
+            throw new OGCException(OGCExceptionCode.INVALID_PARAMETER_VALUE, "StoredQuery " + storedqueryId + " not found", "storedquery_id", Service.WFS);
         }
         if (requestType !=null && requestType.equals(WFSRequestType.GetFeature)) {
             if (id != null) {
                 wfsQuery.filter(MatchQuery.of(builder -> builder.query(FieldValue.of(id)).field(collectionReference.params.idPath))._toQuery());
 
             } else {
-                throw new OGCException(OGCExceptionCode.MISSING_PARAMETER_VALUE, "'id' parameter is missing for the StoredQuery : " + storedquery_id, "storedquery_id", Service.WFS);
+                throw new OGCException(OGCExceptionCode.MISSING_PARAMETER_VALUE, "'id' parameter is missing for the StoredQuery : " + storedqueryId, "storedquery_id", Service.WFS);
             }
         }
     }

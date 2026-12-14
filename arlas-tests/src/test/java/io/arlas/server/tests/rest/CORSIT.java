@@ -56,8 +56,7 @@ public class CORSIT extends AbstractTestContext {
     }
 
     @Test
-    public void testCORS() throws Exception {
-
+    public void testCORS()  {
         // CHECK CORS
         String exposeHeaders = given()
                 .header("Origin", "http://example.com")
@@ -106,7 +105,7 @@ public class CORSIT extends AbstractTestContext {
     }
 
     @Test
-    public void allowsExplicitOriginsWithCredentials() throws Exception {
+    public void allowsExplicitOriginsWithCredentials() {
         ArlasCorsConfiguration cfg = corsConfig(true, "http://example.com, https://app.example.com", true);
         assertDoesNotThrow(cfg::check);
 
@@ -128,7 +127,7 @@ public class CORSIT extends AbstractTestContext {
     }
 
     @Test
-    public void allowsWildcardOriginWithoutCredentials() throws Exception {
+    public void allowsWildcardOriginWithoutCredentials()  {
         ArlasCorsConfiguration cfg = corsConfig(true, "*", false);
         assertDoesNotThrow(cfg::check);
 

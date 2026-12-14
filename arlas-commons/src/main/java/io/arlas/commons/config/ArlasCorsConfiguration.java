@@ -24,9 +24,6 @@ import io.arlas.commons.exceptions.ArlasConfigurationException;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.regex.Pattern;
-import java.util.regex.PatternSyntaxException;
-
 
 public class ArlasCorsConfiguration {
 
