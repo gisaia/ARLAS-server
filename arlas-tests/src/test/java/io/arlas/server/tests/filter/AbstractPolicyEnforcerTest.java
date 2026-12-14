@@ -306,7 +306,6 @@ public class AbstractPolicyEnforcerTest {
         enforcer.filter(createContext(headers, aborted), "PUT", "collections/target", "/arlas/collections/target");
 
         assertNull(aborted.get());
-        assertEquals("orgA", headers.getFirst(ARLAS_ORGANISATION));
         assertEquals(List.of("orgA"), headers.get(ARLAS_ORGANISATION));
         assertEquals("orgA", stub.lastOrgFilter);
         assertEquals(List.of("orgA"), headers.get(ARLAS_ORG_FILTER));
@@ -382,7 +381,6 @@ public class AbstractPolicyEnforcerTest {
         claims.injectHeaders(headers, Span.getInvalid());
 
         assertEquals(List.of("orgA,orgB"), headers.get(ARLAS_ORGANISATION));
-        assertEquals("orgA,orgB", headers.getFirst(ARLAS_ORGANISATION));
         assertEquals(List.of("col1:*"), headers.get(COLUMN_FILTER));
     }
 }

@@ -20,7 +20,6 @@ package io.arlas.commons.rest.utils;
  */
 
 import io.arlas.commons.config.ArlasCorsConfiguration;
-import io.arlas.commons.exceptions.ArlasConfigurationException;
 import io.dropwizard.core.setup.Environment;
 import jakarta.ws.rs.container.ContainerResponseFilter;
 import org.eclipse.jetty.ee10.servlet.ServletContextHandler;
