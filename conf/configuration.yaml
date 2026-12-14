@@ -176,7 +176,7 @@ arlas_cors:
   allowed_origins: ${ARLAS_CORS_ALLOWED_ORIGINS:-"*"}
   allowed_headers: ${ARLAS_CORS_ALLOWED_HEADERS:-"arlas-user,arlas-groups,arlas-organization,arlas-org-filter,X-Requested-With,Content-Type,Accept,Origin,Authorization,X-Forwarded-User"}
   allowed_methods: ${ARLAS_CORS_ALLOWED_METHODS:-"OPTIONS,GET,PUT,POST,DELETE,HEAD"}
-  allowed_credentials: ${ARLAS_CORS_ALLOWED_CREDENTIALS:-true}
+  allowed_credentials: ${ARLAS_CORS_ALLOWED_CREDENTIALS:-false}
   exposed_headers: ${ARLAS_CORS_EXPOSED_HEADERS:-"Content-Type,Authorization,X-Requested-With,Content-Length,Accept,Origin,Location,WWW-Authenticate"}
 
 arlas_database_factory_class: ${ARLAS_DATABASE_FACTORY_CLASS:-io.arlas.server.impl.ElasticDatabaseToolsFactory}
