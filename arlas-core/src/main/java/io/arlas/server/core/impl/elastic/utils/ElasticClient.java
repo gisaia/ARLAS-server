@@ -41,7 +41,9 @@ import org.apache.http.auth.AuthScope;
 import org.apache.http.auth.UsernamePasswordCredentials;
 import org.apache.http.client.CredentialsProvider;
 import org.apache.http.client.config.RequestConfig;
+import org.apache.http.conn.ssl.TrustAllStrategy;
 import org.apache.http.impl.client.BasicCredentialsProvider;
+import org.apache.http.ssl.SSLContexts;
 import org.elasticsearch.client.ResponseException;
 import org.elasticsearch.client.RestClient;
 import org.elasticsearch.client.RestClientBuilder;
@@ -49,18 +51,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLEngine;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509ExtendedTrustManager;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringWriter;
-import java.net.Socket;
 import java.security.KeyManagementException;
+import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.security.cert.CertificateException;
-import java.security.cert.X509Certificate;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -76,57 +72,34 @@ public class ElasticClient {
     private final ElasticsearchClient client;
     private final JacksonJsonpMapper mapper;
 
-    private static final X509ExtendedTrustManager TRUST_MANAGER = new X509ExtendedTrustManager() {
-        @Override
-        public void checkClientTrusted(X509Certificate[] x509Certificates, String s) throws CertificateException {
-
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] x509Certificates, String s) throws CertificateException {
-
-        }
-
-        @Override
-        public X509Certificate[] getAcceptedIssuers() {
-            return new X509Certificate[0];
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] x509Certificates, String s, Socket socket) throws CertificateException {
-
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] x509Certificates, String s, Socket socket) throws CertificateException {
-
-        }
-
-        @Override
-        public void checkClientTrusted(X509Certificate[] x509Certificates, String s, SSLEngine sslEngine) throws CertificateException {
-
-        }
-
-        @Override
-        public void checkServerTrusted(X509Certificate[] x509Certificates, String s, SSLEngine sslEngine) throws CertificateException {
-
-        }
-    };
-
     public ElasticClient(ElasticConfiguration configuration) {
         // disable JVM default policies of caching positive hostname resolutions indefinitely
         // because the Elastic load balancer can change IP addresses
         java.security.Security.setProperty("networkaddress.cache.ttl", "60");
         java.security.Security.setProperty("networkaddress.cache.negative.ttl", "0");
 
+        final boolean ignoreCerts = Boolean.TRUE.equals(configuration.elasticIgnoreCerts);
         SSLContext context = null;
-        try {
-            context = SSLContext.getInstance("TLS");
-            context.init(null, new TrustManager[]{TRUST_MANAGER}, new SecureRandom());
-        } catch (NoSuchAlgorithmException | KeyManagementException e) {
-            throw new RuntimeException("Could not create SSL context", e);
+        if (ignoreCerts) {
+            LOGGER.warn("Elasticsearch TLS certificate validation is disabled (elastic-ignore-certs=true). Do not use this in production.");
+            try {
+                context = SSLContexts.custom()
+                        .loadTrustMaterial(null, TrustAllStrategy.INSTANCE)
+                        .build();
+            } catch (NoSuchAlgorithmException | KeyManagementException | KeyStoreException e) {
+                throw new RuntimeException("Could not create SSL context", e);
+            }
         }
         final SSLContext finalContext = context;
+
+        final CredentialsProvider credentialsProvider;
+        if (!StringUtil.isNullOrEmpty(configuration.elasticCredentials)) {
+            String[] credentials = ElasticConfiguration.getCredentials(configuration.elasticCredentials);
+            credentialsProvider = new BasicCredentialsProvider();
+            credentialsProvider.setCredentials(AuthScope.ANY, new UsernamePasswordCredentials(credentials[0], credentials[1]));
+        } else {
+            credentialsProvider = null;
+        }
 
         // Create the low-level client
         RestClientBuilder restClientBuilder = RestClient.builder(configuration.getElasticNodes());
@@ -134,31 +107,15 @@ public class ElasticClient {
                 httpClientBuilder -> {
                     httpClientBuilder
                         .setDefaultRequestConfig(RequestConfig.custom().setConnectTimeout(configuration.elasticSocketTimeout).build());
-                    if (configuration.elasticIgnoreCerts) {
+                    if (credentialsProvider != null) {
+                        httpClientBuilder.setDefaultCredentialsProvider(credentialsProvider);
+                    }
+                    if (finalContext != null) {
                         httpClientBuilder.setSSLContext(finalContext);
                     }
                     return httpClientBuilder;
                 }
         );
-
-        // Authentication needed ?
-        if (!StringUtil.isNullOrEmpty(configuration.elasticCredentials)) {
-            String[] credentials = ElasticConfiguration.getCredentials(configuration.elasticCredentials);
-            final CredentialsProvider credentialsProvider = new BasicCredentialsProvider();
-            credentialsProvider.setCredentials(AuthScope.ANY, new UsernamePasswordCredentials(credentials[0], credentials[1]));
-
-            restClientBuilder.setHttpClientConfigCallback(
-                    httpClientBuilder -> {
-                        httpClientBuilder
-                                .setDefaultCredentialsProvider(credentialsProvider)
-                                .setDefaultRequestConfig(RequestConfig.custom().setConnectTimeout(configuration.elasticSocketTimeout).build());
-                        if (configuration.elasticIgnoreCerts) {
-                            httpClientBuilder.setSSLContext(finalContext);
-                        }
-                        return httpClientBuilder;
-                    }
-            );
-        }
         mapper = new JacksonJsonpMapper();
         // Create the transport with a Jackson mapper
         ElasticsearchTransport transport = new RestClientTransport(restClientBuilder.build(), mapper);

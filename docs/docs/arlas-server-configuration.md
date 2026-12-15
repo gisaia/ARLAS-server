@@ -97,7 +97,7 @@ Refer to [ARLAS IAM configuration](arlas-iam.md) for a comprehensive configurati
 | ARLAS_ELASTIC_NODES                  | elastic.elastic-nodes                   | localhost:9200 | comma separated list of elasticsearch nodes as host:port values |
 | ARLAS_ELASTIC_INDEX                  | arlas-index                             | .arlas         | name of the index that is used for storing ARLAS configuration  |
 | ARLAS_ELASTIC_ENABLE_SSL             | elastic.elastic-enable-ssl              | false          | use SSL to connect to elasticsearch                             |
-| ARLAS_ELASTIC_IGNORE_CERTS           | elastic.elastic-ignore-certs            | true           | do not validate SSL certificate if set to true                  |
+| ARLAS_ELASTIC_IGNORE_CERTS           | elastic.elastic-ignore-certs            | false          | do not validate SSL certificate if set to true                  |
 | ARLAS_ELASTIC_CREDENTIALS            | elastic.elastic-credentials             | user:password  | credentials to connect to elasticsearch                         |
 | ARLAS_ELASTIC_SOCKET_TIMEOUT         | elastic.elastic-socket-timeout          | 30000          | connection timeout for the elastic client                       |
 | ARLAS_ELASTIC_MAX_PRECISON_THRESHOLD | elastic.elastic-max-precision-threshold | 3000           | precision threshold for cardinality requests in elastic         |
