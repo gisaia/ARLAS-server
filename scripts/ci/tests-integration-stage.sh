@@ -103,7 +103,8 @@ function test_rest() {
 function test_auth() {
     export ARLAS_PREFIX="/arlastest"
     export ARLAS_APP_PATH="/pathtest"
-    export ARLAS_AUTH_POLICY_CLASS="io.arlas.filter.impl.Auth0PolicyEnforcer"
+    export ARLAS_AUTH_POLICY_CLASS="io.arlas.filter.impl.HTTPPolicyEnforcer"
+    export ARLAS_AUTH_PERMISSION_URL="http://arlas-auth-server:9990/permissions"
     export ARLAS_SERVICE_TAG_ENABLE=false
     export ARLAS_SERVICE_WFS_ENABLE=false
     export ARLAS_INSPIRE_ENABLED=false
@@ -127,6 +128,7 @@ function test_auth() {
         -e ARLAS_ELASTIC_NODES="elasticsearch:9200" \
         -e ALIASED_COLLECTION=${ALIASED_COLLECTION} \
         --net arlas_default \
+        --hostname arlas-auth-server \
         maven:3.8.5-openjdk-17 \
         mvn -Dit.test=AuthServiceIT verify -DskipTests=false -DfailIfNoTests=false -B
 }

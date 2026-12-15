@@ -19,7 +19,6 @@
 
 import io.arlas.filter.impl.NoPolicyEnforcer;
 import io.arlas.filter.core.PolicyEnforcer;
-import io.arlas.filter.impl.Auth0PolicyEnforcer;
 import io.arlas.filter.impl.HTTPPolicyEnforcer;
 import io.arlas.filter.impl.KeycloakPolicyEnforcer;
 
@@ -35,7 +34,7 @@ module arlas.commons {
     exports io.arlas.filter.core;
 
     uses PolicyEnforcer;
-    provides PolicyEnforcer with NoPolicyEnforcer, HTTPPolicyEnforcer, Auth0PolicyEnforcer, KeycloakPolicyEnforcer;
+    provides PolicyEnforcer with NoPolicyEnforcer, HTTPPolicyEnforcer, KeycloakPolicyEnforcer;
 
     requires com.auth0.jwt;
     requires com.fasterxml.jackson.annotation;
