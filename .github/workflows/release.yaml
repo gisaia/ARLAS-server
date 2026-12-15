@@ -124,7 +124,6 @@ jobs:
       # ----------------------------------------
       - name: Start arlas-server stack
         run: |
-          export ARLAS_SERVICE_RASTER_TILES_ENABLE=true
           export ELASTIC_DATADIR="/tmp"
           docker compose -f docker-compose.yml --project-name arlas up -d --build
 

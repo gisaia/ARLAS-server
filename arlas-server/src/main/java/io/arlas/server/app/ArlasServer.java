@@ -64,7 +64,6 @@ import io.arlas.server.rest.explore.raw.RawRESTService;
 import io.arlas.server.rest.explore.search.GeoSearchRESTService;
 import io.arlas.server.rest.explore.search.SearchRESTService;
 import io.arlas.server.rest.explore.suggest.SuggestRESTService;
-import io.arlas.server.rest.plugins.eo.TileRESTService;
 import io.arlas.server.stac.api.StacCollectionsRESTService;
 import io.arlas.server.stac.api.StacConformanceRESTService;
 import io.arlas.server.stac.api.StacCoreRESTService;
@@ -222,13 +221,6 @@ public class ArlasServer extends Application<ArlasServerConfiguration> {
             environment.jersey().register(new CSWService(dbToolFactory.getCollectionReferenceService(), dbToolFactory.getOGCCollectionReferenceDao(), cswHandler, configuration));
         } else {
             LOGGER.info("CSW Service disabled");
-        }
-
-        if (configuration.arlasServiceRasterTileEnabled){
-            LOGGER.info("Raster Tile Service enabled");
-            environment.jersey().register(new TileRESTService(exploration));
-        } else {
-            LOGGER.info("Raster Tile Service disabled");
         }
 
         if (configuration.arlasServiceSTACEnabled) {

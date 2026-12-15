@@ -76,7 +76,7 @@ public final class SafeConfigRenderer {
                 "arlas-check-organisations",
                 "arlas-service-collections-enabled", "arlas-service-explore-enabled",
                 "arlas-service-wfs-enabled", "arlas-service-opensearch-enabled",
-                "arlas-service-csw-enabled", "arlas-service-raster-tiles-enabled",
+                "arlas-service-csw-enabled",
                 "arlas_service_stac_enabled",
                 "arlas-wfs.featureNamespace");
         put(Kind.URL, "arlas-base-uri");

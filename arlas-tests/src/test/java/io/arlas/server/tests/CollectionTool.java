@@ -112,9 +112,6 @@ public class CollectionTool extends AbstractTestContext {
             params.excludeWfsFields = DataSetTool.DATASET_EXCLUDE_WFS_FIELDS;
         }
         if (exclude) params.excludeFields = DataSetTool.DATASET_EXCLUDE_FIELDS;
-        params.rasterTileURL = DataSetTool.DATASET_TILE_URL;
-        params.rasterTileWidth=256;
-        params.rasterTileHeight=256;
         params.inspire = new Inspire();
         params.inspire.lineage = DataSetTool.DATASET_INSPIRE_LINEAGE;
         params.inspire.topicCategories = Arrays.asList(DataSetTool.DATASET_INSPIRE_TOPIC_CATEGORY);
@@ -170,7 +167,6 @@ public class CollectionTool extends AbstractTestContext {
                     params.timestampPath = DataSetTool.DATASET_TIMESTAMP_PATH;
                     params.excludeFields = DataSetTool.DATASET_EXCLUDE_FIELDS;
                     params.excludeWfsFields = DataSetTool.DATASET_EXCLUDE_WFS_FIELDS;
-                    params.rasterTileURL = DataSetTool.DATASET_TILE_URL;
                     params.dublinCoreElementName=dublinCoreElementName;
                     params.inspire = new Inspire();
                     params.collectionOrganisations = new CollectionOrganisations();
