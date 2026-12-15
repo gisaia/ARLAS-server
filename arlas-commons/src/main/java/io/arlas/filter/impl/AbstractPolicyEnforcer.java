@@ -24,7 +24,6 @@ import com.auth0.jwt.interfaces.DecodedJWT;
 import io.arlas.commons.cache.BaseCacheManager;
 import io.arlas.commons.config.ArlasAuthConfiguration;
 import io.arlas.commons.utils.StringUtil;
-import io.arlas.filter.config.ResourceDefinitions;
 import io.arlas.filter.config.TechnicalRoles;
 import io.arlas.filter.core.ArlasClaims;
 import io.arlas.filter.core.PolicyEnforcer;
@@ -168,24 +167,10 @@ public abstract class AbstractPolicyEnforcer implements PolicyEnforcer {
     @Override
     public void filter(ContainerRequestContext ctx) throws IOException  {
         String path = ctx.getUriInfo().getPath();
-        if (path.equals("auth")) {
-            String targetPath = ctx.getHeaderString("X-Forwarded-Uri");
-            LOGGER.debug("==============  Applying forward auth");
-            LOGGER.debug(String.format("Calling filter for : %s %s",
-                    ctx.getHeaderString("X-Forwarded-Method"),
-                    targetPath));
-            int q = targetPath.indexOf("?");
-            String pathWithoutQueryParams = q != -1 ? targetPath.substring(0, q) : targetPath;
-            // in forward auth context, we check the full path
-            filter(ctx, ctx.getHeaderString("X-Forwarded-Method"), pathWithoutQueryParams, pathWithoutQueryParams);
-        } else {
-            LOGGER.debug("============== Ignoring forward auth");
-            LOGGER.debug(String.format("Calling filter for : %s %s (path=%s)",
-                    ctx.getMethod(),
-                    request.getRequestURI(),
-                    path));
-            filter(ctx, ctx.getMethod(), path, request.getRequestURI());
+        if (LOGGER.isDebugEnabled()) {
+            LOGGER.debug("Calling filter for : {} {} (path={})", ctx.getMethod(), request.getRequestURI(), path);
         }
+        filter(ctx, ctx.getMethod(), path, request.getRequestURI());
     }
 
     public void filter(ContainerRequestContext ctx, String method, String path, String fullPath) {
