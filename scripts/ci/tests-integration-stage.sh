@@ -77,9 +77,7 @@ function test_rest() {
     export ARLAS_APP_PATH="/pathtest"
     export ARLAS_SERVICE_WFS_ENABLE=true
     export ARLAS_INSPIRE_ENABLED=true
-    export ARLAS_SERVICE_RASTER_TILES_ENABLE=true
     export ARLAS_BASE_URI="http://arlas-server:9999/pathtest/arlastest/"
-    export ARLAS_TILE_URL="jar:file:///opt/app/arlas-server.jar!/{id}/{z}/{x}/{y}.png"
     start_stack
     docker run --rm \
         -w /opt/maven \
@@ -90,8 +88,6 @@ function test_rest() {
         -e ARLAS_PREFIX=${ARLAS_PREFIX} \
         -e ARLAS_APP_PATH=${ARLAS_APP_PATH} \
         -e ARLAS_INSPIRE_ENABLED=${ARLAS_INSPIRE_ENABLED}\
-        -e ARLAS_SERVICE_RASTER_TILES_ENABLE=${ARLAS_SERVICE_RASTER_TILES_ENABLE} \
-        -e ARLAS_TILE_URL=${ARLAS_TILE_URL} \
         -e ARLAS_ELASTIC_NODES="elasticsearch:9200" \
         -e ALIASED_COLLECTION=${ALIASED_COLLECTION} \
         -e WKT_GEOMETRIES=${WKT_GEOMETRIES} \
@@ -107,9 +103,7 @@ function test_auth() {
     export ARLAS_SERVICE_TAG_ENABLE=false
     export ARLAS_SERVICE_WFS_ENABLE=false
     export ARLAS_INSPIRE_ENABLED=false
-    export ARLAS_SERVICE_RASTER_TILES_ENABLE=true
     export ARLAS_BASE_URI="http://arlas-server:9999/pathtest/arlastest/"
-    export ARLAS_TILE_URL="jar:file:///opt/app/arlas-server.jar!/{id}/{z}/{x}/{y}.png"
     export ARLAS_AUTH_LOCAL_CERT_FILE="/opt/app/arlas-test.pem"
     start_stack
     docker run --rm \
@@ -122,8 +116,6 @@ function test_auth() {
         -e ARLAS_APP_PATH=${ARLAS_APP_PATH} \
         -e ARLAS_SERVICE_TAG_ENABLE=${ARLAS_SERVICE_TAG_ENABLE} \
         -e ARLAS_INSPIRE_ENABLED=${ARLAS_INSPIRE_ENABLED=true}\
-        -e ARLAS_SERVICE_RASTER_TILES_ENABLE=${ARLAS_SERVICE_RASTER_TILES_ENABLE} \
-        -e ARLAS_TILE_URL=${ARLAS_TILE_URL} \
         -e ARLAS_ELASTIC_NODES="elasticsearch:9200" \
         -e ALIASED_COLLECTION=${ALIASED_COLLECTION} \
         --net arlas_default \

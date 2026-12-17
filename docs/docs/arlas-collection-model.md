@@ -49,16 +49,11 @@ A Collection has the following structure :
     "open_search": {
       ...
     }
-    "raster_tile_url": {
-      ...
-    },
-    "raster_tile_width":"integer",
-    "raster_tile_height":"integer"
   }
 }
 ```
 
-The `atom_feed`, `dublin_core_element_name`, `inspire`, `open_search` and `ratser_tiles` nodes are optionals.
+The `atom_feed`, `dublin_core_element_name`, `inspire` and `open_search` nodes are optionals.
 
 The most important fields are:
 
@@ -71,8 +66,6 @@ The most important fields are:
 | timestamp_path | Path to a timestamp/date field in the indexed documents, that meets the [Elasticsearch date format](https://www.elastic.co/guide/en/elasticsearch/reference/5.6/mapping-date-format.html){:target="_blank"}, set when indexing data. | Optional  |
 | include_fields | Comma separated fields names that will be included in ARLAS-server responses. By default, all the fields are included                                                                                                                | Optional  |
 | exclude_fields | Comma separated fields names that will be excluded from ARLAS-server responses. By default, none of the fields are excluded                                                                                                          | Optional|
-| raster_tile_width | In case the tile is too big, the crop width to apply. Set to -1 if not check must be applied                                                                                                                                         |  Optional |  -1 |
-| raster_tile_height | In case the tile is too big, the crop height to apply. Set to -1 if not check must be applied                                                                                                                                        |  Optional |  -1 |
 | taggable_fields| Comma separated fields names/paths that are allowed to be updated by the [tag service](../ARLAS-tagger/arlas-api-tagging.md). By default no field is taggable                                                                        | Optional|
 | update_max_hits | Maximum number of hits you can tag with one `tag request`                                                                                                                                                                            | Optional|
 

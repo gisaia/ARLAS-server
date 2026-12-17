@@ -72,9 +72,6 @@ public class ArlasServerConfiguration extends ArlasBaseConfiguration {
     @JsonProperty("arlas-service-csw-enabled")
     public Boolean arlasServiceCSWEnabled;
 
-    @JsonProperty("arlas-service-raster-tiles-enabled")
-    public Boolean arlasServiceRasterTileEnabled;
-
     @JsonProperty("arlas_service_stac_enabled")
     public Boolean arlasServiceSTACEnabled;
 
@@ -138,9 +135,7 @@ public class ArlasServerConfiguration extends ArlasBaseConfiguration {
         if (arlasServiceCSWEnabled == null) {
             arlasServiceCSWEnabled = false;
         }
-        if (arlasServiceRasterTileEnabled == null){
-            arlasServiceRasterTileEnabled = false;
-        }
+
         if (collectionAutoDiscoverConfiguration == null) {
             collectionAutoDiscoverConfiguration = new CollectionAutoDiscoverConfiguration();
             collectionAutoDiscoverConfiguration.schedule = 0;

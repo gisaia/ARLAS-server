@@ -89,15 +89,6 @@ public class CollectionReferenceParameters implements Serializable {
     @JsonProperty(value = CollectionReference.DUBLIN_CORE_PATH)
     public DublinCoreElementName dublinCoreElementName = new DublinCoreElementName();
 
-    @JsonProperty(value = "raster_tile_url")
-    public RasterTileURL rasterTileURL = null;
-
-    @JsonProperty(value = "raster_tile_width")
-    public int rasterTileWidth = -1;
-
-    @JsonProperty(value = "raster_tile_height")
-    public int rasterTileHeight = -1;
-
     @JsonProperty(value = "filter")
     public Filter filter = null;
 
