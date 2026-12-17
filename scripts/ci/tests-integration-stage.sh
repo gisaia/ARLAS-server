@@ -5,6 +5,7 @@ export ARLAS_CORS_ENABLED=true
 export ARLAS_CORS_ALLOWED_ORIGINS="http://example.com"
 export ARLAS_CORS_ALLOWED_HEADERS="Content-Type,Authorization,X-Requested-With,Content-Length,Accept,Origin,Location"
 export ARLAS_CORS_ALLOWED_CREDENTIALS=true
+export ARLAS_ELASTIC_IGNORE_CERTS=true
 
 function clean_docker {
     ./scripts/docker-clean.sh

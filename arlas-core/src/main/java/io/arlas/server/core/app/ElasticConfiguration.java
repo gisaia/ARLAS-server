@@ -35,7 +35,7 @@ public class ElasticConfiguration {
     public Boolean elasticEnableSsl;
 
     @JsonProperty("elastic-ignore-certs")
-    public Boolean elasticIgnoreCerts = true;
+    public Boolean elasticIgnoreCerts = false;
 
     @JsonProperty("elastic-credentials")
     @JsonSerialize(using = MaskedSerializer.class)
@@ -53,6 +53,9 @@ public class ElasticConfiguration {
         }
         if (elasticEnableSsl == null) {
             elasticEnableSsl = false;
+        }
+        if (elasticIgnoreCerts == null) {
+            elasticIgnoreCerts = false;
         }
     }
 
