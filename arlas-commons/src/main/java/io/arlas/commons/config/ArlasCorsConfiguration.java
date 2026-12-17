@@ -20,9 +20,13 @@
 package io.arlas.commons.config;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.arlas.commons.exceptions.ArlasConfigurationException;
 
+import java.util.Arrays;
+import java.util.List;
 
 public class ArlasCorsConfiguration {
+
     @JsonProperty("enabled")
     public Boolean enabled;
     @JsonProperty("allowed_origins")
@@ -35,4 +39,28 @@ public class ArlasCorsConfiguration {
     public boolean allowedCredentials;
     @JsonProperty("exposed_headers")
     public String exposedHeaders;
+
+    public void check() throws ArlasConfigurationException {
+        if (!Boolean.TRUE.equals(enabled) || !allowedCredentials) {
+            return;
+        }
+        if (allowedOrigins == null || allowedOrigins.isBlank()) {
+            throw new ArlasConfigurationException(
+                    "CORS allowed_origins must be explicitly configured when allowed_credentials is true.");
+        }
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
+        if (origins.isEmpty()) {
+            throw new ArlasConfigurationException(
+                    "CORS allowed_origins must be explicitly configured when allowed_credentials is true.");
+        }
+        for (String origin : origins) {
+            if ("*".equals(origin)) {
+                throw new ArlasConfigurationException(
+                        "CORS allowed_origins cannot contain wildcard '*' when allowed_credentials is true.");
+            }
+        }
+    }
 }

@@ -94,10 +94,6 @@ public class ColumnFilterUtil {
             return;
         }
 
-        if (cleanColumnFilter.equals(DUMMY_COLUMN_FILTER)) {
-            throw new NotAuthorizedException() ;
-        }
-
         Optional<String> collectionColumnFilter = getCollectionRelatedColumnFilter(cleanColumnFilter, collectionReference);
         if (collectionColumnFilter.isEmpty()) {
             throw new CollectionUnavailableException(collectionReference);

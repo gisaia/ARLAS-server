@@ -29,6 +29,7 @@ import org.eclipse.jetty.server.handler.CrossOriginHandler;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class CORSUtil {
 
@@ -47,7 +48,11 @@ public class CORSUtil {
 
     private static void setCors(Environment environment, ArlasCorsConfiguration configuration) {
         CrossOriginHandler corsHandler = new CrossOriginHandler();
-        corsHandler.setAllowedOriginPatterns(Set.of(configuration.allowedOrigins.split(",")));
+        Set<String> allowedOrigins = Arrays.stream(configuration.allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .collect(Collectors.toSet());
+        corsHandler.setAllowedOriginPatterns(allowedOrigins);
         corsHandler.setAllowedHeaders(Set.of(configuration.allowedHeaders.split(",")));
         corsHandler.setAllowedMethods(Set.of(configuration.allowedMethods.split(",")));
         corsHandler.setAllowCredentials(configuration.allowedCredentials);

@@ -60,7 +60,7 @@
         <h3.version>4.1.1</h3.version>
         <!-- AUTH -->
         <jwt.version>4.4.0</jwt.version>
-        <opentelemetry-api.version>1.61.0</opentelemetry-api.version>
+        <opentelemetry-api.version>1.67.0</opentelemetry-api.version>
         <keycloak.version>26.0.9</keycloak.version>
         <nv-i18n.version>1.29</nv-i18n.version>
         <itu.version>1.14.0</itu.version>
@@ -83,6 +83,8 @@
         <!-- TOOLS JACKSON CORE -->
         <toolsjackson.core.version>3.2.3</toolsjackson.core.version>
         <guava.version>33.7.2-jre</guava.version>
+        <freemarker.version>2.3.35</freemarker.version>
+        <logback.version>1.5.34</logback.version>
 
     </properties>
     <dependencies>
@@ -132,6 +134,23 @@
                 <groupId>com.google.guava</groupId>
                 <artifactId>guava</artifactId>
                 <version>${guava.version}</version>
+            </dependency>
+            <!-- TO FIX CVE-2026-84939 (GHSA-27j2-h3m2-8237) -->
+            <dependency>
+                <groupId>org.freemarker</groupId>
+                <artifactId>freemarker</artifactId>
+                <version>${freemarker.version}</version>
+            </dependency>
+            <!-- TO FIX CVE-2026-10532 (GHSA-jhq6-gfmj-v8fx) and CVE-2026-9828 (GHSA-p47f-322f-whfh) -->
+            <dependency>
+                <groupId>ch.qos.logback</groupId>
+                <artifactId>logback-core</artifactId>
+                <version>${logback.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>ch.qos.logback</groupId>
+                <artifactId>logback-classic</artifactId>
+                <version>${logback.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
