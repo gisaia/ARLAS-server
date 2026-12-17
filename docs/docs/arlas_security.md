@@ -19,7 +19,7 @@ The implementation to activate must be defined in the backend component configur
 
 | Environment variable    | configuration variable  | Default                               | Possible values                                                                                                                      |
 |-------------------------|-------------------------|---------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------|
-| ARLAS_AUTH_POLICY_CLASS | arlas_auth_policy_class | io.arlas.filter.impl.NoPolicyEnforcer | io.arlas.filter.impl.Auth0PolicyEnforcer<br/>io.arlas.filter.impl.KeycloakPolicyEnforcer<br/>io.arlas.filter.impl.HTTPPolicyEnforcer |
+| ARLAS_AUTH_POLICY_CLASS | arlas_auth_policy_class | io.arlas.filter.impl.NoPolicyEnforcer | io.arlas.filter.impl.KeycloakPolicyEnforcer<br/>io.arlas.filter.impl.HTTPPolicyEnforcer |
 
 Further global configuration is required:
 
