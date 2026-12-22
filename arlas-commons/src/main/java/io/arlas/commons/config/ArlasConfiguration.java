@@ -66,6 +66,7 @@ public class ArlasConfiguration extends Configuration {
             arlasCorsConfiguration = new ArlasCorsConfiguration();
             arlasCorsConfiguration.enabled = false;
         }
+        arlasCorsConfiguration.check();
         if (arlasCacheFactoryClass == null) {
             arlasCacheFactoryClass = "io.arlas.commons.cache.NoCacheFactory";
         }

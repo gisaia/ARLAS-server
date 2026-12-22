@@ -19,23 +19,44 @@
 
 package io.arlas.server.tests.rest;
 
+import io.arlas.commons.config.ArlasConfiguration;
+import io.arlas.commons.config.ArlasCorsConfiguration;
+import io.arlas.commons.exceptions.ArlasConfigurationException;
+import io.arlas.commons.rest.utils.CORSUtil;
 import io.arlas.server.tests.AbstractTestContext;
+import io.dropwizard.core.setup.Environment;
+import io.federecio.dropwizard.swagger.SwaggerBundleConfiguration;
+import org.eclipse.jetty.server.Handler;
+import org.eclipse.jetty.server.handler.CrossOriginHandler;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Arrays;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class CORSIT extends AbstractTestContext {
     public static final String ACCESS_CONTROL_ALLOW_ORIGIN_HEADER = "Access-Control-Allow-Origin";
     public static final String ACCESS_CONTROL_EXPOSE_HEADERS_HEADER = "Access-Control-Expose-Headers";
     public static final String ACCESS_CONTROL_ALLOW_CREDENTIALS_HEADER = "Access-Control-Allow-Credentials";
 
-    @Test
-    public void testCORS() throws Exception {
+    private static ArlasCorsConfiguration corsConfig(Boolean enabled, String allowedOrigins, boolean allowedCredentials) {
+        ArlasCorsConfiguration cfg = new ArlasCorsConfiguration();
+        cfg.enabled = enabled;
+        cfg.allowedOrigins = allowedOrigins;
+        cfg.allowedHeaders = "Content-Type,Authorization";
+        cfg.allowedMethods = "OPTIONS,GET,POST";
+        cfg.allowedCredentials = allowedCredentials;
+        cfg.exposedHeaders = "Content-Type,Location";
+        return cfg;
+    }
 
+    @Test
+    public void testCORS()  {
         // CHECK CORS
         String exposeHeaders = given()
                 .header("Origin", "http://example.com")
@@ -50,6 +71,80 @@ public class CORSIT extends AbstractTestContext {
         assertThat(Arrays.asList(exposeHeaders.split(",")),
                 containsInAnyOrder("Content-Type", "Authorization", "X-Requested-With",
                         "Content-Length", "Accept", "Origin", "Location", "WWW-Authenticate"));
+    }
+
+    @Test
+    public void rejectsWildcardOriginWithCredentials() {
+        ArlasCorsConfiguration cfg = corsConfig(true, "*", true);
+        assertThrows(ArlasConfigurationException.class, cfg::check);
+
+        ArlasConfiguration arlasCfg = new ArlasConfiguration();
+        arlasCfg.swaggerBundleConfiguration = new SwaggerBundleConfiguration();
+        arlasCfg.arlasCorsConfiguration = cfg;
+        assertThrows(ArlasConfigurationException.class, arlasCfg::check);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            " * ",
+            "https://example.com,*",
+            "https://example.com, * ",
+            "   ",
+            ","
+    })
+    public void rejectsWildcardAndBlankOriginsWithCredentials(String origins) {
+        ArlasCorsConfiguration cfg = corsConfig(true, origins, true);
+        assertThrows(ArlasConfigurationException.class, cfg::check,
+                "Expected rejection for allowed_origins='" + origins + "' with allowed_credentials=true");
+    }
+
+    @Test
+    public void rejectsNullOriginsWithCredentials() {
+        ArlasCorsConfiguration cfg = corsConfig(true, null, true);
+        assertThrows(ArlasConfigurationException.class, cfg::check);
+    }
+
+    @Test
+    public void allowsExplicitOriginsWithCredentials() {
+        ArlasCorsConfiguration cfg = corsConfig(true, "http://example.com, https://app.example.com", true);
+        assertDoesNotThrow(cfg::check);
+
+        Environment env = new Environment("cors-test");
+        CORSUtil.configureCors(env, cfg);
+
+        Handler handler = env.getApplicationContext().getHandler();
+        assertInstanceOf(CrossOriginHandler.class, handler);
+        CrossOriginHandler corsHandler = (CrossOriginHandler) handler;
+        assertTrue(corsHandler.isAllowCredentials());
+        assertTrue(corsHandler.getAllowedOriginPatterns().contains("http://example.com"));
+        assertTrue(corsHandler.getAllowedOriginPatterns().contains("https://app.example.com"));
+    }
+
+    @Test
+    public void allowsScopedSubdomainRegexWithCredentials() {
+        ArlasCorsConfiguration cfg = corsConfig(true, "https://.*\\.example\\.com", true);
+        assertDoesNotThrow(cfg::check);
+    }
+
+    @Test
+    public void allowsWildcardOriginWithoutCredentials()  {
+        ArlasCorsConfiguration cfg = corsConfig(true, "*", false);
+        assertDoesNotThrow(cfg::check);
+
+        Environment env = new Environment("cors-test");
+        CORSUtil.configureCors(env, cfg);
+
+        Handler handler = env.getApplicationContext().getHandler();
+        assertInstanceOf(CrossOriginHandler.class, handler);
+        CrossOriginHandler corsHandler = (CrossOriginHandler) handler;
+        assertFalse(corsHandler.isAllowCredentials());
+        assertTrue(corsHandler.getAllowedOriginPatterns().contains("*"));
+    }
+
+    @Test
+    public void allowsWildcardWithCredentialsWhenCorsDisabled() {
+        ArlasCorsConfiguration cfg = corsConfig(false, "*", true);
+        assertDoesNotThrow(cfg::check);
     }
 
     @Override

@@ -176,7 +176,7 @@ arlas_cors:
   allowed_origins: ${ARLAS_CORS_ALLOWED_ORIGINS:-"*"}
   allowed_headers: ${ARLAS_CORS_ALLOWED_HEADERS:-"arlas-user,arlas-groups,arlas-organization,arlas-org-filter,X-Requested-With,Content-Type,Accept,Origin,Authorization,X-Forwarded-User"}
   allowed_methods: ${ARLAS_CORS_ALLOWED_METHODS:-"OPTIONS,GET,PUT,POST,DELETE,HEAD"}
-  allowed_credentials: ${ARLAS_CORS_ALLOWED_CREDENTIALS:-true}
+  allowed_credentials: ${ARLAS_CORS_ALLOWED_CREDENTIALS:-false}
   exposed_headers: ${ARLAS_CORS_EXPOSED_HEADERS:-"Content-Type,Authorization,X-Requested-With,Content-Length,Accept,Origin,Location,WWW-Authenticate"}
 
 arlas_database_factory_class: ${ARLAS_DATABASE_FACTORY_CLASS:-io.arlas.server.impl.ElasticDatabaseToolsFactory}
@@ -198,11 +198,11 @@ arlas_auth:
   claim_roles: ${ARLAS_CLAIM_ROLES:-http://arlas.io/roles}
   claim_permissions: ${ARLAS_CLAIM_PERMISSIONS:-http://arlas.io/permissions}
   keycloak:
-    realm: ${ARLAS_AUTH_KEYCLOAK_REALM:-arlas}
-    auth-server-url: ${ARLAS_AUTH_KEYCLOAK_URL:-http://keycloak:8080/auth}
-    resource: ${ARLAS_AUTH_KEYCLOAK_RESOURCE:-arlas}
+    realm: ${ARLAS_AUTH_KEYCLOAK_REALM}
+    auth-server-url: ${ARLAS_AUTH_KEYCLOAK_URL}
+    resource: ${ARLAS_AUTH_KEYCLOAK_RESOURCE}
     credentials:
-      secret: ${ARLAS_AUTH_KEYCLOAK_SECRET:-2ec98d5c-7a6d-4f7f-9214-99d0a4ba3907}
+      secret: ${ARLAS_AUTH_KEYCLOAK_SECRET}
   init:
     resourcesPath: ${ARLAS_AUTH_INIT_RESOURCES_PATH:-}
     rolesPath: ${ARLAS_AUTH_INIT_ROLES_PATH:-}

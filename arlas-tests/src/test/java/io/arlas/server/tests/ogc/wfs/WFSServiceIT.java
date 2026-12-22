@@ -27,10 +27,17 @@ import io.arlas.server.core.model.enumerations.OperatorEnum;
 import io.restassured.response.ValidatableResponse;
 import io.restassured.specification.RequestSpecification;
 import org.apache.commons.lang3.tuple.ImmutablePair;
+import org.apache.commons.lang3.tuple.Pair;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import static org.hamcrest.Matchers.*;
 import static io.restassured.RestAssured.given;
 
@@ -334,6 +341,85 @@ public class WFSServiceIT extends AbstractWFSServiceTest {
                         new ImmutablePair<>("REQUEST", "DescribeFeatureType")),
                         new Filter(),
                         Optional.of("notExisting:fullname")));
+    }
+
+    @Test
+    public void testConcurrentGetFeatureWithDifferentPartitionFilters() throws Exception {
+        Filter restricted = new Filter();
+        restricted.f = Arrays.asList(
+                new MultiValueFilter<>(new Expression("params.job", OperatorEnum.like, "Architect")),
+                new MultiValueFilter<>(new Expression("params.startdate", OperatorEnum.range, "[1009799<1009801]"))
+        );
+        Filter unrestricted = new Filter();
+        List<Pair<String, String>> getFeatureParams = Arrays.asList(
+                new ImmutablePair<>("SERVICE", "WFS"),
+                new ImmutablePair<>("VERSION", "2.0.0"),
+                new ImmutablePair<>("COUNT", "1000"),
+                new ImmutablePair<>("REQUEST", "GetFeature")
+        );
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int i = 0; i < 20; i++) {
+                CyclicBarrier start = new CyclicBarrier(2);
+                Future<Void> restrictedCall = pool.submit(() -> {
+                    start.await(5, TimeUnit.SECONDS);
+                    handleGetFeatureHeaderFilter(get(getFeatureParams, restricted));
+                    return null;
+                });
+                Future<Void> unrestrictedCall = pool.submit(() -> {
+                    start.await(5, TimeUnit.SECONDS);
+                    handleGetFeatureNoHeaderFilter(get(getFeatureParams, unrestricted));
+                    return null;
+                });
+                restrictedCall.get(30, TimeUnit.SECONDS);
+                unrestrictedCall.get(30, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    public void testConcurrentGetFeatureAndGetPropertyValue() throws Exception {
+        Filter restricted = new Filter();
+        restricted.f = Arrays.asList(
+                new MultiValueFilter<>(new Expression("params.job", OperatorEnum.like, "Architect")),
+                new MultiValueFilter<>(new Expression("params.startdate", OperatorEnum.range, "[1009799<1009801]"))
+        );
+        Filter unrestricted = new Filter();
+        List<Pair<String, String>> getFeatureParams = Arrays.asList(
+                new ImmutablePair<>("SERVICE", "WFS"),
+                new ImmutablePair<>("VERSION", "2.0.0"),
+                new ImmutablePair<>("COUNT", "1000"),
+                new ImmutablePair<>("REQUEST", "GetFeature")
+        );
+        List<Pair<String, String>> getPropertyValueParams = Arrays.asList(
+                new ImmutablePair<>("SERVICE", "WFS"),
+                new ImmutablePair<>("VERSION", "2.0.0"),
+                new ImmutablePair<>("COUNT", "1000"),
+                new ImmutablePair<>("VALUEREFERENCE", "params.job"),
+                new ImmutablePair<>("REQUEST", "GetPropertyValue")
+        );
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int i = 0; i < 20; i++) {
+                CyclicBarrier start = new CyclicBarrier(2);
+                Future<Void> featureCall = pool.submit(() -> {
+                    start.await(5, TimeUnit.SECONDS);
+                    handleGetFeatureHeaderFilter(get(getFeatureParams, restricted));
+                    return null;
+                });
+                Future<Void> propertyCall = pool.submit(() -> {
+                    start.await(5, TimeUnit.SECONDS);
+                    handleGetPropertyValueNoHeaderFilter(get(getPropertyValueParams, unrestricted));
+                    return null;
+                });
+                featureCall.get(30, TimeUnit.SECONDS);
+                propertyCall.get(30, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     public void handleGetFeatureHeaderFilter(ValidatableResponse then) throws Exception {

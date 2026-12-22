@@ -27,6 +27,9 @@ services:
       - ARLAS_AUTH_POLICY_CLASS="${ARLAS_AUTH_POLICY_CLASS:-io.arlas.filter.impl.NoPolicyEnforcer}"
       - ARLAS_AUTH_PERMISSION_URL="${ARLAS_AUTH_PERMISSION_URL:-http://arlas-iam-server:9990/arlas_iam_server/permissions}"
       - ARLAS_CORS_ENABLED="${ARLAS_CORS_ENABLED:-false}"
+      - ARLAS_CORS_ALLOWED_HEADERS
+      - ARLAS_CORS_ALLOWED_CREDENTIALS
+      - ARLAS_CORS_ALLOWED_ORIGINS
       - ARLAS_AUTH_CERT_URL="${ARLAS_AUTH_CERT_URL}"
       - ARLAS_CACHE_FACTORY_CLASS="${ARLAS_CACHE_FACTORY_CLASS:-io.arlas.server.core.impl.cache.LocalCacheFactory}"
       - ARLAS_CACHE_TIMEOUT="${ARLAS_CACHE_TIMEOUT:-5}"
